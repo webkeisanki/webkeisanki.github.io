@@ -15,6 +15,11 @@ so it does not land in shell history or process lists):
   HANDLINK_URL    e.g. http://100.x.y.z:8766   (the phone's Tailscale IP)
   HANDLINK_TOKEN  the token shown on the HandLink app screen on the phone
 
+Pairing is one-time: the token is stored on the phone and survives
+reboots and in-place app updates, so set these two variables once and
+keep using them as-is. There is no re-pairing step; the token only
+changes if the owner explicitly regenerates it in the app.
+
 Usage:
   python3 handlink.py status
   python3 handlink.py tree
