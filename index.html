@@ -1,234 +1,212 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>マル画面</title>
-<style>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>マル画面</title><style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; }
   body {
+    --fg: #fff;
+    --dim: rgba(255,255,255,0.6);
+    --faint: rgba(255,255,255,0.4);
+    --card: rgba(255,255,255,0.09);
+    --acc: #ffa53c;
     background: #000;
-    color: #fff;
+    color: var(--fg);
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    padding: 22px 26px 16px;
+    padding: 18px 22px 30px;
     transition: background 1s, color 1s;
   }
-  main {
-    flex: 1;
-    display: flex;
-    flex-direction: row;
-    gap: 22px;
-    min-height: 0;
+  
+  body.night { --fg: #d84a35; --dim: rgba(216,74,53,0.65); --faint: rgba(216,74,53,0.4); --card: rgba(224,82,54,0.07); background: #050202; }
+  body.night .maru-art svg { opacity: 0.72; filter: brightness(0.62) saturate(0.55); }
+
+  
+  #viewport { flex: 1; overflow: hidden; min-height: 0; }
+  #views { display: flex; height: 100%; transition: transform 0.35s ease; }
+  .view { flex: 0 0 100%; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+  #dots { position: fixed; left: 0; right: 0; bottom: 8px; text-align: center; z-index: 20; }
+  #dots span {
+    display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--faint); margin: 0 5px; cursor: pointer;
   }
-  /* 左：時計 */
-  #left {
-    flex: 1.15;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    padding-left: 10px;
-  }
-  #clock {
-    font-size: clamp(96px, 38vh, 220px);
-    font-weight: 700;
-    line-height: 0.95;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-  }
-  #date {
-    margin-top: 14px;
-    font-size: clamp(22px, 6.5vh, 38px);
-    font-weight: 600;
-    color: rgba(255,255,255,0.75);
-  }
-  /* 右：ウィジェット列 */
-  #right {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-height: 0;
-  }
+  #dots span.on { background: var(--acc); }
+
+  
+  #view-clock { align-items: center; justify-content: center; }
+  #clock { font-size: clamp(110px, 42vh, 240px); font-weight: 700; line-height: 0.95; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  #analog { width: clamp(210px, 58vh, 330px); height: auto; display: none; }
+  #analog .face { fill: var(--card); stroke: none; }
+  #analog .tick { stroke: var(--dim); stroke-width: 3; stroke-linecap: round; }
+  #analog .tick.min { stroke: var(--faint); stroke-width: 1.5; }
+  #analog .h-hand { stroke: var(--fg); stroke-width: 9; stroke-linecap: round; }
+  #analog .m-hand { stroke: var(--fg); stroke-width: 6; stroke-linecap: round; }
+  #analog .s-hand { stroke: var(--acc); stroke-width: 2.5; stroke-linecap: round; }
+  #analog .pin { fill: var(--acc); }
+  #date { margin-top: 12px; font-size: clamp(22px, 6vh, 36px); font-weight: 600; color: var(--dim); }
+  #face-hint { margin-top: 8px; font-size: 13px; color: var(--faint); }
+
+  
+  #view-widgets { gap: 16px; }
   .card {
-    flex: 1;
-    background: rgba(255,255,255,0.09);
-    border-radius: 26px;
-    padding: 18px 22px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: 0;
+    flex: 1; background: var(--card); border-radius: 26px; padding: 18px 22px;
+    display: flex; flex-direction: column; justify-content: center; min-height: 0;
   }
-  .card-title {
-    font-size: 15px;
-    font-weight: 600;
-    color: rgba(255,255,255,0.55);
-    letter-spacing: 0.08em;
-    margin-bottom: 6px;
-  }
-  /* 天気カード */
+  .card-title { font-size: 15px; font-weight: 600; color: var(--dim); letter-spacing: 0.08em; margin-bottom: 6px; }
   #wx-main { display: flex; align-items: baseline; gap: 14px; }
   #wx-temp { font-size: clamp(44px, 13vh, 76px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
   #wx-cond { font-size: clamp(20px, 5.5vh, 32px); font-weight: 600; }
-  #wx-sub {
-    margin-top: 8px;
-    font-size: clamp(15px, 4vh, 22px);
-    color: rgba(255,255,255,0.8);
-    font-variant-numeric: tabular-nums;
-  }
+  #wx-sub { margin-top: 8px; font-size: clamp(15px, 4vh, 22px); color: var(--fg); opacity: 0.85; font-variant-numeric: tabular-nums; }
   #wx-sub span + span { margin-left: 14px; }
-  /* マルカード */
   #maru-card { flex-direction: row; align-items: center; gap: 18px; }
   .maru-art { flex: 0 0 auto; width: clamp(72px, 20vh, 120px); }
   .maru-art svg { display: block; width: 100%; height: auto; }
   .maru-text { flex: 1; min-width: 0; }
-  #maru-msg {
-    font-size: clamp(18px, 5vh, 28px);
-    font-weight: 600;
-    line-height: 1.35;
+  #maru-msg { font-size: clamp(18px, 5vh, 28px); font-weight: 600; line-height: 1.35; }
+  #maru-err { font-size: 12px; color: var(--faint); margin-top: 4px; min-height: 14px; }
+  #mic-row { margin-top: 10px; display: flex; align-items: center; gap: 10px; }
+  #mic-status { font-size: 14px; color: var(--dim); }
+
+  
+  button {
+    background: rgba(127,127,127,0.25); border: none; border-radius: 999px; color: var(--fg);
+    font-weight: 600; cursor: pointer; font-family: inherit;
   }
-  /* 質問箱 */
-  #ask {
-    margin-top: 14px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  button:active { opacity: 0.7; }
+  #mic-btn { font-size: 15px; padding: 8px 16px; flex: 0 0 auto; }
+  #fab {
+    position: fixed; right: 16px; bottom: 26px; z-index: 30;
+    font-size: 17px; padding: 13px 22px; background: var(--acc); color: #1a1206;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.5);
   }
-  #ask-input {
-    flex: 1;
-    background: rgba(255,255,255,0.1);
-    border: none;
-    border-radius: 999px;
-    color: #fff;
-    font-size: 19px;
-    padding: 12px 20px;
-    outline: none;
-    font-family: inherit;
+  body.night #fab { color: #fff; }
+  #set-btn {
+    position: fixed; top: 10px; right: 12px; z-index: 30;
+    font-size: 13px; padding: 6px 14px; color: var(--dim);
   }
-  #ask-input::placeholder { color: rgba(255,255,255,0.4); }
-  #ask-btn {
-    background: rgba(255,255,255,0.18);
-    border: none;
-    border-radius: 999px;
-    color: #fff;
-    font-size: 19px;
-    font-weight: 600;
-    padding: 12px 26px;
-    cursor: pointer;
-    font-family: inherit;
+
+  
+  #view-ask { padding: 6px 4px; }
+  .ask-title { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+  .ask-guide { font-size: 14px; color: var(--dim); margin-bottom: 14px; }
+  .ask-row { display: flex; align-items: center; gap: 12px; }
+  .ask-row input {
+    flex: 1; background: var(--card); border: none; border-radius: 999px; color: var(--fg);
+    font-size: 19px; padding: 12px 20px; outline: none; font-family: inherit; min-width: 0;
   }
-  #ask-btn:active { background: rgba(255,255,255,0.3); }
-  #ask-note { font-size: 16px; color: rgba(255,255,255,0.65); min-width: 110px; }
-  /* マイク待機 */
-  #mic-row { margin-top: 12px; display: flex; align-items: center; gap: 10px; }
-  #mic-btn {
-    background: rgba(255,255,255,0.18);
-    border: none;
-    border-radius: 999px;
-    color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    padding: 8px 16px;
-    cursor: pointer;
-    font-family: inherit;
-    flex: 0 0 auto;
+  .ask-row input::placeholder { color: var(--faint); }
+  .ask-row button { font-size: 19px; padding: 12px 26px; background: var(--acc); color: #1a1206; flex: 0 0 auto; }
+  body.night .ask-row button { color: #fff; }
+  .note { font-size: 15px; color: var(--dim); margin-top: 10px; min-height: 20px; }
+  .qa-box { margin-top: 12px; overflow-y: auto; min-height: 0; }
+  .qa-latest { background: var(--card); border-radius: 20px; padding: 14px 18px; margin-bottom: 10px; }
+  .qa-latest .q { font-size: 16px; color: var(--dim); }
+  .qa-latest .a { font-size: clamp(19px, 4.6vh, 27px); font-weight: 600; line-height: 1.4; margin-top: 4px; }
+  .qa-item { font-size: 13.5px; color: var(--dim); padding: 6px 4px; border-bottom: 1px solid var(--card); line-height: 1.45; }
+  .qa-item .a { color: var(--fg); }
+  .qa-none { font-size: 16px; color: var(--faint); padding: 8px 2px; }
+
+  
+  .sheet {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    background: rgba(0,0,0,0.94); color: var(--fg);
+    flex-direction: column; padding: 20px 24px;
   }
-  #mic-btn:active { background: rgba(255,255,255,0.3); }
-  #mic-status { font-size: 14px; color: rgba(255,255,255,0.65); }
-  #maru-card.listening {
-    background: rgba(255,255,255,0.15);
-    box-shadow: 0 0 0 2px rgba(255,201,92,0.9), 0 0 36px rgba(255,190,80,0.5);
+  .sheet.open { display: flex; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .sheet-head .t { font-size: 22px; font-weight: 700; }
+  .sheet-head button { font-size: 15px; padding: 8px 18px; }
+  #ask-sheet.listening .sheet-inner { box-shadow: 0 0 0 2px var(--acc), 0 0 34px rgba(255,170,60,0.4); border-radius: 24px; }
+  .sheet-inner { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 6px; }
+  #settings-sheet .rows { overflow-y: auto; }
+  .srow {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 11px 2px; border-bottom: 1px solid var(--card); font-size: 17px;
   }
-  /* ナイトモード（23時〜6時）：StandBy風の暗い赤〜オレンジ */
-  body.night { background: #050202; color: #d84a35; }
-  body.night #clock { color: #e05236; text-shadow: 0 0 26px rgba(224,82,54,0.35); }
-  body.night #date { color: rgba(216,74,53,0.7); }
-  body.night .card { background: rgba(224,82,54,0.07); }
-  body.night .card-title { color: rgba(216,74,53,0.55); }
-  body.night #wx-sub { color: rgba(216,74,53,0.8); }
-  body.night .maru-art svg { opacity: 0.72; filter: brightness(0.62) saturate(0.55); }
-  body.night #ask-input { background: rgba(224,82,54,0.09); color: #d84a35; }
-  body.night #ask-input::placeholder { color: rgba(216,74,53,0.4); }
-  body.night #ask-btn { background: rgba(224,82,54,0.16); color: #d84a35; }
-  body.night #ask-note { color: rgba(216,74,53,0.65); }
-  body.night #mic-btn { background: rgba(224,82,54,0.16); color: #d84a35; }
-  body.night #mic-status { color: rgba(216,74,53,0.65); }
-  body.night #maru-card.listening {
-    background: rgba(224,82,54,0.13);
-    box-shadow: 0 0 0 2px rgba(224,82,54,0.85), 0 0 32px rgba(224,82,54,0.45);
+  .srow small { display: block; font-size: 12px; color: var(--faint); margin-top: 2px; }
+  .srow select, .srow input[type="time"] {
+    font-size: 16px; padding: 7px 10px; border-radius: 10px; border: none;
+    background: var(--card); color: var(--fg); font-family: inherit;
   }
-</style>
-</head>
-<body>
-  <main>
-    <section id="left">
-      <div id="clock">--:--</div>
-      <div id="date">―</div>
-    </section>
-    <aside id="right">
-      <div class="card" id="weather-card">
-        <div class="card-title">高槻の天気</div>
-        <div id="wx-main"><span id="wx-temp">--°</span><span id="wx-cond"></span></div>
-        <div id="wx-sub"><span id="wx-hilo">最高 ― / 最低 ―</span><span id="wx-pop">降水確率 ―</span></div>
-      </div>
-      <div class="card" id="maru-card">
-        <div class="maru-art">
-          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="マル">
-            <circle cx="28" cy="26" r="15" fill="#f3e3cb"/>
-            <circle cx="92" cy="26" r="15" fill="#f3e3cb"/>
-            <circle cx="28" cy="26" r="7.5" fill="#f4b8b8"/>
-            <circle cx="92" cy="26" r="7.5" fill="#f4b8b8"/>
-            <circle cx="60" cy="64" r="46" fill="#f8ecda"/>
-            <ellipse cx="34" cy="76" rx="9" ry="5.5" fill="#f6cfc4"/>
-            <ellipse cx="86" cy="76" rx="9" ry="5.5" fill="#f6cfc4"/>
-            <circle cx="44" cy="60" r="5" fill="#2b2320"/>
-            <circle cx="76" cy="60" r="5" fill="#2b2320"/>
-            <ellipse cx="60" cy="70" rx="4.6" ry="3.4" fill="#e88a8a"/>
-            <path d="M60 73.5 q-3.5 4.5 -8 3 M60 73.5 q3.5 4.5 8 3" stroke="#b0765f" stroke-width="2" fill="none" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div class="maru-text">
-          <div class="card-title">マルの一言</div>
-          <div id="maru-msg">マル画面、準備できたで</div>
-          <div id="mic-row">
-            <button id="mic-btn" type="button">マイクで待つ</button>
-            <span id="mic-status"></span>
-          </div>
-        </div>
-      </div>
-    </aside>
-  </main>
-  <footer id="ask">
-    <input id="ask-input" type="text" placeholder="マルに聞く…" autocomplete="off">
-    <button id="ask-btn" type="button">聞く</button>
-    <span id="ask-note"></span>
-  </footer>
+  .srow input[type="checkbox"] { width: 26px; height: 26px; accent-color: var(--acc); }
+  #tap-start {
+    position: fixed; inset: 0; z-index: 60; display: none;
+    background: rgba(0,0,0,0.88); color: #fff;
+    align-items: center; justify-content: center; flex-direction: column; gap: 10px;
+    font-size: 34px; font-weight: 700; cursor: pointer; text-align: center;
+  }
+  #tap-start.show { display: flex; }
+  #tap-start .sub { font-size: 17px; font-weight: 400; color: rgba(255,255,255,0.7); }
+</style></head><body><button id="set-btn" type="button">設定</button><div id="viewport"><div id="views"><section class="view" id="view-clock"><div id="clock">--:--</div><svg id="analog" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="アナログ時計"><circle class="face" cx="100" cy="100" r="97"></circle><g id="ticks"></g><line class="h-hand" id="h-hand" x1="100" y1="100" x2="100" y2="58"></line><line class="m-hand" id="m-hand" x1="100" y1="100" x2="100" y2="36"></line><line class="s-hand" id="s-hand" x1="100" y1="112" x2="100" y2="30"></line><circle class="pin" cx="100" cy="100" r="5"></circle></svg><div id="date">―</div><div id="face-hint">上下スワイプで時計の顔を切替</div></section><section class="view" id="view-widgets"><div class="card" id="weather-card"><div class="card-title">高槻の天気</div><div id="wx-main"><span id="wx-temp">--°</span><span id="wx-cond"></span></div><div id="wx-sub"><span id="wx-hilo">最高 ― / 最低 ―</span><span id="wx-pop">降水確率 ―</span></div></div><div class="card" id="maru-card"><div class="maru-art"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="マル"><circle cx="28" cy="26" r="15" fill="#f3e3cb"/><circle cx="92" cy="26" r="15" fill="#f3e3cb"/><circle cx="28" cy="26" r="7.5" fill="#f4b8b8"/><circle cx="92" cy="26" r="7.5" fill="#f4b8b8"/><circle cx="60" cy="64" r="46" fill="#f8ecda"/><ellipse cx="34" cy="76" rx="9" ry="5.5" fill="#f6cfc4"/><ellipse cx="86" cy="76" rx="9" ry="5.5" fill="#f6cfc4"/><circle cx="44" cy="60" r="5" fill="#2b2320"/><circle cx="76" cy="60" r="5" fill="#2b2320"/><ellipse cx="60" cy="70" rx="4.6" ry="3.4" fill="#e88a8a"/><path d="M60 73.5 q-3.5 4.5 -8 3 M60 73.5 q3.5 4.5 8 3" stroke="#b0765f" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div><div class="maru-text"><div class="card-title">マルの一言</div><div id="maru-msg">マル画面、準備できたで</div><div id="maru-err"></div><div id="mic-row"><button id="mic-btn" type="button">マイクで待つ</button><span id="mic-status"></span></div></div></div></section><section class="view" id="view-ask"><div class="ask-title">マルに聞く</div><div class="ask-guide">設定なしでそのまま聞けるで。答えはここに出る。</div><div class="ask-row"><input id="ask-input" type="text" placeholder="マルに聞く…" autocomplete="off"><button id="ask-btn" type="button">聞く</button></div><div class="note" id="ask-note"></div><div class="qa-box" id="qa-box"></div></section></div></div><div id="dots"><span data-v="0" class="on"></span><span data-v="1"></span><span data-v="2"></span></div><button id="fab" type="button">マルに聞く</button><div class="sheet" id="ask-sheet"><div class="sheet-inner"><div class="sheet-head"><span class="t">マルに聞く</span><button id="sheet-close" type="button">閉じる</button></div><div class="ask-row"><input id="sheet-input" type="text" placeholder="マルに聞く…" autocomplete="off"><button id="sheet-send" type="button">聞く</button></div><div class="note" id="sheet-note"></div><div class="qa-box" id="qa-box-sheet"></div></div></div><div class="sheet" id="settings-sheet"><div class="sheet-head"><span class="t">設定</span><button id="set-close" type="button">閉じる</button></div><div class="rows"><div class="srow"><span>時計スタイル</span><select id="set-clock"><option value="digital">デジタル</option><option value="analog">アナログ</option></select></div><div class="srow"><span>ナイトモード<small>夜は暗い赤色に落とす</small></span><input type="checkbox" id="set-night-on"></div><div class="srow"><span>ナイト開始</span><input type="time" id="set-night-start"></div><div class="srow"><span>ナイト終了</span><input type="time" id="set-night-end"></div><div class="srow"><span>アクセントカラー</span><select id="set-accent"><option value="#ffffff">白</option><option value="#ffa53c">オレンジ</option><option value="#6ec3ff">水色</option><option value="#ff8fb3">ピンク</option></select></div><div class="srow"><span>天気ウィジェット</span><input type="checkbox" id="set-w-weather"></div><div class="srow"><span>マルの一言ウィジェット</span><input type="checkbox" id="set-w-maru"></div><div class="srow"><span>マイク待機を標準で使う<small>開いたら「OK Muse」で呼べる</small></span><input type="checkbox" id="set-mic"></div><div class="srow"><span>自動リロード<small>メモリお掃除用</small></span><select id="set-reload"><option value="0">しない</option><option value="1">1時間ごと</option><option value="3">3時間ごと</option><option value="6">6時間ごと</option><option value="12">12時間ごと</option></select></div></div></div><div id="tap-start"><div>タップして開始</div><div class="sub">マイク待機を始めるで</div></div>
 <script>
 "use strict";
-/* 質問の送信先エンドポイント（次の段階で設定する。今は空＝準備中表示だけ） */
-var ENDPOINT_URL = "";
+function $(id) { return document.getElementById(id); }
+function lsGet(k, d) { var v = null; try { v = localStorage.getItem(k); } catch (e) {} return v === null ? d : v; }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-/* ===== 時計（毎秒更新）＋ナイトモード切替 ===== */
+/* ===== 設定（localStorage保存） ===== */
+var S = {
+  clock:     lsGet("maru2_clock", "digital"),
+  nightOn:   lsGet("maru2_night_on", "1") === "1",
+  nightStart: lsGet("maru2_night_start", "23:00"),
+  nightEnd:   lsGet("maru2_night_end", "06:00"),
+  accent:    lsGet("maru2_accent", "#ffa53c"),
+  wWeather:  lsGet("maru2_w_weather", "1") === "1",
+  wMaru:     lsGet("maru2_w_maru", "1") === "1",
+  mic:       lsGet("maru2_mic", "1") === "1",
+  reload:    parseInt(lsGet("maru2_reload", "3"), 10) || 0
+};
+function clockFace(style) {
+  S.clock = style;
+  lsSet("maru2_clock", style);
+  $("clock").style.display = style === "analog" ? "none" : "";
+  $("analog").style.display = style === "analog" ? "block" : "none";
+  $("set-clock").value = style;
+}
+var reloadTimer = null;
+function armReload() {
+  if (reloadTimer) clearTimeout(reloadTimer);
+  if (S.reload > 0) reloadTimer = setTimeout(function () { location.reload(); }, S.reload * 60 * 60 * 1000);
+}
+function applySettings() {
+  document.body.style.setProperty("--acc", S.accent);
+  clockFace(S.clock);
+  $("weather-card").style.display = S.wWeather ? "" : "none";
+  $("maru-card").style.display = S.wMaru ? "" : "none";
+  armReload();
+}
+
+/* ===== 時計（デジタル＋アナログ、毎秒更新）＋ナイトモード ===== */
 var WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 function pad(n) { return (n < 10 ? "0" : "") + n; }
-function tick() {
-  var now = new Date();
-  var h = now.getHours();
-  document.getElementById("clock").textContent = pad(h) + ":" + pad(now.getMinutes());
-  document.getElementById("date").textContent =
-    (now.getMonth() + 1) + "月" + now.getDate() + "日（" + WEEK[now.getDay()] + "）";
-  var night = (h >= 23 || h < 6);
-  if (night !== document.body.classList.contains("night")) {
-    document.body.classList.toggle("night", night);
+(function buildTicks() {
+  var g = $("ticks"), ns = "http://www.w3.org/2000/svg", i, line;
+  for (i = 0; i < 60; i++) {
+    line = document.createElementNS(ns, "line");
+    var hour = i % 5 === 0;
+    line.setAttribute("x1", "100"); line.setAttribute("x2", "100");
+    line.setAttribute("y1", hour ? "11" : "13"); line.setAttribute("y2", hour ? "23" : "19");
+    line.setAttribute("class", hour ? "tick" : "tick min");
+    line.setAttribute("transform", "rotate(" + (i * 6) + " 100 100)");
+    g.appendChild(line);
   }
+})();
+function toMin(t) { var p = String(t).split(":"); return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0); }
+function inNight(now) {
+  if (!S.nightOn) return false;
+  var cur = now.getHours() * 60 + now.getMinutes(), s = toMin(S.nightStart), e = toMin(S.nightEnd);
+  return s <= e ? (cur >= s && cur < e) : (cur >= s || cur < e);
 }
-tick();
-setInterval(tick, 1000);
+function setHand(id, deg) { $(id).setAttribute("transform", "rotate(" + deg + " 100 100)"); }
+function tick() {
+  var now = new Date(), h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+  $("clock").textContent = pad(h) + ":" + pad(m);
+  setHand("s-hand", s * 6);
+  setHand("m-hand", m * 6 + s * 0.1);
+  setHand("h-hand", (h % 12) * 30 + m * 0.5);
+  $("date").textContent = (now.getMonth() + 1) + "月" + now.getDate() + "日（" + WEEK[now.getDay()] + "）";
+  var night = inNight(now);
+  if (night !== document.body.classList.contains("night")) document.body.classList.toggle("night", night);
+}
 
 /* ===== 天気（Open-Meteo・高槻、30分ごと） ===== */
 var WX_URL = "https://api.open-meteo.com/v1/forecast?latitude=34.846&longitude=135.617"
@@ -258,76 +236,187 @@ function wxLabel(code) {
 function loadWeather() {
   fetch(WX_URL).then(function (r) { return r.json(); }).then(function (d) {
     if (!d || !d.current || !d.daily) return;
-    document.getElementById("wx-temp").textContent = Math.round(d.current.temperature_2m) + "°";
-    document.getElementById("wx-cond").textContent = wxLabel(d.current.weather_code);
-    document.getElementById("wx-hilo").textContent =
-      "最高 " + Math.round(d.daily.temperature_2m_max[0]) + "° / 最低 " + Math.round(d.daily.temperature_2m_min[0]) + "°";
+    $("wx-temp").textContent = Math.round(d.current.temperature_2m) + "°";
+    $("wx-cond").textContent = wxLabel(d.current.weather_code);
+    $("wx-hilo").textContent = "最高 " + Math.round(d.daily.temperature_2m_max[0]) + "° / 最低 " + Math.round(d.daily.temperature_2m_min[0]) + "°";
     var p = (d.daily.precipitation_probability_max || [])[0];
-    document.getElementById("wx-pop").textContent = "降水確率 " + (p === null || p === undefined ? "―" : p + "%");
+    $("wx-pop").textContent = "降水確率 " + (p === null || p === undefined ? "―" : p + "%");
   }).catch(function () { /* 失敗したら前回表示をそのまま維持 */ });
 }
-loadWeather();
-setInterval(loadWeather, 30 * 60 * 1000);
 
-/* ===== マルの一言（status.json、10分ごと） ===== */
+/* ===== マルの一言（status.json、10分ごと。失敗時は理由を小さく表示） ===== */
 function loadStatus() {
-  if (window.maruListening) return; /* 音声で聞き取り中は「聞いてるで」表示を守る */
-  fetch("status.json?t=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
-    if (d && d.message) document.getElementById("maru-msg").textContent = d.message;
-  }).catch(function () { /* 失敗したら前回表示をそのまま維持 */ });
-}
-loadStatus();
-setInterval(loadStatus, 10 * 60 * 1000);
-
-/* ===== 質問箱（UIのみ。ENDPOINT_URL が空の間は送信しない） ===== */
-function ask() {
-  var note = document.getElementById("ask-note");
-  var input = document.getElementById("ask-input");
-  if (!ENDPOINT_URL) {
-    note.textContent = "まだ準備中やで";
-    return;
-  }
-  var q = input.value.replace(/^\s+|\s+$/g, "");
-  if (!q) return;
-  note.textContent = "送信中…";
-  fetch(ENDPOINT_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question: q })
-  }).then(function () {
-    note.textContent = "送ったで";
-    input.value = "";
-  }).catch(function () {
-    note.textContent = "送れへんかった";
+  if (window.maruListening) return; /* 音声で聞き取り中は表示を守る */
+  fetch("status.json?t=" + Date.now()).then(function (r) {
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }).then(function (d) {
+    $("maru-err").textContent = "";
+    if (d && d.message) $("maru-msg").textContent = d.message;
+  }).catch(function (e) {
+    $("maru-err").textContent = "一言が取れなかった（" + (e && e.message ? e.message : "通信エラー") + "）";
   });
 }
-document.getElementById("ask-btn").addEventListener("click", ask);
-document.getElementById("ask-input").addEventListener("keydown", function (e) {
-  if (e.key === "Enter") ask();
+</script>
+<script>
+"use strict";
+/* ===== スワイプ切替（横：ビュー、時計ビューで縦：顔切替） ===== */
+var viewIdx = 0, viewsEl = $("views"), dotEls = $("dots").getElementsByTagName("span");
+function goView(i) {
+  viewIdx = Math.max(0, Math.min(2, i));
+  viewsEl.style.transform = "translateX(" + (-viewIdx * 100) + "%)";
+  for (var k = 0; k < dotEls.length; k++) dotEls[k].className = k === viewIdx ? "on" : "";
+}
+for (var d = 0; d < dotEls.length; d++) {
+  (function (idx) { dotEls[idx].addEventListener("click", function () { goView(idx); }); })(d);
+}
+var swX = null, swY = null, swT = null;
+function swStart(x, y, t) { swX = x; swY = y; swT = t; }
+function swEnd(x, y) {
+  if (swX === null) return;
+  var dx = x - swX, dy = y - swY; swX = null;
+  if (swT && swT.closest && swT.closest("input,textarea,select")) return;
+  if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy)) {
+    goView(viewIdx + (dx < 0 ? 1 : -1));
+  } else if (viewIdx === 0 && Math.abs(dy) >= 50 && Math.abs(dy) > Math.abs(dx)) {
+    clockFace(S.clock === "digital" ? "analog" : "digital");
+  }
+}
+var vp = $("viewport");
+vp.addEventListener("touchstart", function (e) { var t = e.changedTouches[0]; swStart(t.clientX, t.clientY, e.target); }, { passive: true });
+vp.addEventListener("touchend", function (e) { var t = e.changedTouches[0]; swEnd(t.clientX, t.clientY); });
+vp.addEventListener("mousedown", function (e) { swStart(e.clientX, e.clientY, e.target); });
+vp.addEventListener("mouseup", function (e) { swEnd(e.clientX, e.clientY); });
+
+/* ===== シート開閉 ===== */
+function openSheet(id) { $(id).classList.add("open"); }
+function closeSheet(id) { $(id).classList.remove("open"); }
+$("fab").addEventListener("click", function () {
+  openSheet("ask-sheet"); loadQA();
+  setTimeout(function () { try { $("sheet-input").focus(); } catch (e) {} }, 350);
 });
+$("sheet-close").addEventListener("click", function () { closeSheet("ask-sheet"); });
+$("set-btn").addEventListener("click", function () { openSheet("settings-sheet"); });
+$("set-close").addEventListener("click", function () { closeSheet("settings-sheet"); });
+
+/* ===== 設定UIの配線 ===== */
+function initSettings() {
+  $("set-clock").value = S.clock;
+  $("set-night-on").checked = S.nightOn;
+  $("set-night-start").value = S.nightStart;
+  $("set-night-end").value = S.nightEnd;
+  $("set-accent").value = S.accent;
+  $("set-w-weather").checked = S.wWeather;
+  $("set-w-maru").checked = S.wMaru;
+  $("set-mic").checked = S.mic;
+  $("set-reload").value = String(S.reload);
+  $("set-clock").addEventListener("change", function () { clockFace(this.value); });
+  $("set-night-on").addEventListener("change", function () { S.nightOn = this.checked; lsSet("maru2_night_on", this.checked ? "1" : "0"); tick(); });
+  $("set-night-start").addEventListener("change", function () { S.nightStart = this.value || "23:00"; lsSet("maru2_night_start", S.nightStart); tick(); });
+  $("set-night-end").addEventListener("change", function () { S.nightEnd = this.value || "06:00"; lsSet("maru2_night_end", S.nightEnd); tick(); });
+  $("set-accent").addEventListener("change", function () { S.accent = this.value; lsSet("maru2_accent", S.accent); applySettings(); });
+  $("set-w-weather").addEventListener("change", function () { S.wWeather = this.checked; lsSet("maru2_w_weather", this.checked ? "1" : "0"); applySettings(); });
+  $("set-w-maru").addEventListener("change", function () { S.wMaru = this.checked; lsSet("maru2_w_maru", this.checked ? "1" : "0"); applySettings(); });
+  $("set-mic").addEventListener("change", function () {
+    S.mic = this.checked; lsSet("maru2_mic", this.checked ? "1" : "0");
+    if (this.checked) maybeStartMic(); else stopMic();
+  });
+  $("set-reload").addEventListener("change", function () { S.reload = parseInt(this.value, 10) || 0; lsSet("maru2_reload", String(S.reload)); armReload(); });
+}
+
+/* ===== マルに聞く（Web3Forms送信 → qa.json で答え受信） ===== */
+var W3F_KEY = "c6f87dcb-6eb3-41f2-95dd-adff8da1acdb"; /* push時に親側で実キーへ置換 */
+var myQs = [];
+try { myQs = JSON.parse(lsGet("maru2_myqs", "[]")) || []; } catch (e) { myQs = []; }
+var qaItems = [];
+function saveMyQs() { lsSet("maru2_myqs", JSON.stringify(myQs.slice(0, 10))); }
+function answerFor(id) {
+  for (var i = 0; i < qaItems.length; i++) if (String(qaItems[i].id) === String(id)) return qaItems[i];
+  return null;
+}
+function qaEntries() {
+  var out = [], seen = {}, i, an;
+  for (i = 0; i < myQs.length; i++) {
+    an = answerFor(myQs[i].id);
+    out.push({ q: myQs[i].text, a: an ? an.a : null });
+    seen[String(myQs[i].id)] = 1;
+  }
+  for (i = 0; i < qaItems.length; i++) {
+    if (qaItems[i] && !seen[String(qaItems[i].id)]) out.push({ q: qaItems[i].q || "", a: qaItems[i].a || null });
+  }
+  return out;
+}
+function buildQA(box) {
+  box.innerHTML = "";
+  var es = qaEntries(), i;
+  if (!es.length) {
+    var n = document.createElement("div");
+    n.className = "qa-none"; n.textContent = "まだ答えはないで";
+    box.appendChild(n); return;
+  }
+  var latest = document.createElement("div"); latest.className = "qa-latest";
+  var q = document.createElement("div"); q.className = "q"; q.textContent = "Q. " + es[0].q;
+  var a = document.createElement("div"); a.className = "a"; a.textContent = es[0].a ? es[0].a : "答えを待ってる…";
+  latest.appendChild(q); latest.appendChild(a); box.appendChild(latest);
+  for (i = 1; i < es.length; i++) {
+    var it = document.createElement("div"); it.className = "qa-item";
+    var qs = document.createElement("span"); qs.textContent = "Q. " + es[i].q + "　";
+    var as = document.createElement("span"); as.className = "a"; as.textContent = es[i].a ? es[i].a : "答え待ち";
+    it.appendChild(qs); it.appendChild(as); box.appendChild(it);
+  }
+}
+function renderQA() { buildQA($("qa-box")); buildQA($("qa-box-sheet")); }
+function loadQA() {
+  fetch("qa.json?t=" + Date.now()).then(function (r) {
+    if (!r.ok) throw new Error("qa.json なし");
+    return r.json();
+  }).then(function (d) {
+    qaItems = (d && d.items) || [];
+    renderQA();
+  }).catch(function () { renderQA(); }); /* 無い間も落ちない */
+}
+function submitQuestion(text, noteEl, inputEl) {
+  text = (text || "").replace(/^\s+|\s+$/g, "");
+  if (!text) return;
+  var id = String(Date.now());
+  noteEl.textContent = "送信中…";
+  fetch("https://api.web3forms.com/submit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ access_key: W3F_KEY, subject: "Echoマル画面の質問", from_name: "マル画面", id: id, question: text })
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d && d.success) {
+      myQs.unshift({ id: id, text: text });
+      if (myQs.length > 10) myQs.length = 10;
+      saveMyQs();
+      noteEl.textContent = "マルに届いたで、答えを待ってる";
+      if (inputEl) inputEl.value = "";
+      renderQA();
+      setTimeout(loadQA, 5000);
+    } else {
+      noteEl.textContent = "送れへんかった";
+    }
+  }).catch(function () { noteEl.textContent = "送れへんかった"; });
+}
+$("ask-btn").addEventListener("click", function () { submitQuestion($("ask-input").value, $("ask-note"), $("ask-input")); });
+$("ask-input").addEventListener("keydown", function (e) { if (e.key === "Enter") submitQuestion(this.value, $("ask-note"), this); });
+$("sheet-send").addEventListener("click", function () { submitQuestion($("sheet-input").value, $("sheet-note"), $("sheet-input")); });
+$("sheet-input").addEventListener("keydown", function (e) { if (e.key === "Enter") submitQuestion(this.value, $("sheet-note"), this); });
 
 /* ===== マイク常時待機＋ウェイクワード（Web Speech API） ===== */
-var micBtn = document.getElementById("mic-btn");
-var micStatus = document.getElementById("mic-status");
-var maruCard = document.getElementById("maru-card");
-var maruMsg = document.getElementById("maru-msg");
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-var recog = null, micOn = false, isListening = false, listenTimer = null, savedMsg = "";
+var recog = null, micOn = false, isListening = false, listenTimer = null;
 var WAKE_RE = /(ok[\s　]*Muse|オーケー[\s　]*ミューズ|オッケー[\s　]*ミューズ|ok[\s　]*ミューズ|ねえ[\s　]*マル|ねぇ[\s　]*マル|マル)/i;
-
-function micSay(t) { micStatus.textContent = t; }
-function trimQ(t) {
-  return t.replace(/^[\s　、,。・]+/, "").replace(/[。\s　]+$/, "");
-}
+function micSay(t) { $("mic-status").textContent = t; }
+function trimQ(t) { return t.replace(/^[\s　、,。・]+/, "").replace(/[。\s　]+$/, ""); }
 function cleanQuestion(text) { return trimQ(text.replace(WAKE_RE, "")); }
-
 function startListen() {
   if (isListening) return;
   isListening = true;
   window.maruListening = true;
-  savedMsg = maruMsg.textContent;
-  maruMsg.textContent = "聞いてるで、そのまま聞きたいことを言って";
-  maruCard.classList.add("listening");
+  openSheet("ask-sheet"); /* どのビューにいても同じシートが開く */
+  $("ask-sheet").classList.add("listening");
+  $("sheet-note").textContent = "聞いてるで、そのまま聞きたいことを言って";
   micSay("聞いてるで…");
   clearTimeout(listenTimer);
   listenTimer = setTimeout(endListen, 15000); /* 15秒何もなければ待機に戻る */
@@ -337,15 +426,14 @@ function endListen() {
   isListening = false;
   window.maruListening = false;
   clearTimeout(listenTimer);
-  maruCard.classList.remove("listening");
-  maruMsg.textContent = savedMsg;
+  $("ask-sheet").classList.remove("listening");
+  if ($("sheet-note").textContent.indexOf("聞いてるで") === 0) $("sheet-note").textContent = "";
   micSay(micOn ? "マイク待機中…「マル」って呼んでな" : "");
-  loadStatus();
 }
 function finishListen(q) {
-  document.getElementById("ask-input").value = q;
+  $("sheet-input").value = q;
   endListen();
-  ask(); /* ENDPOINT_URL が空の間は「まだ準備中やで」表示になる */
+  submitQuestion(q, $("sheet-note"), $("sheet-input"));
 }
 function onSpeechResult(event) {
   for (var i = event.resultIndex; i < event.results.length; i++) {
@@ -368,45 +456,62 @@ function onSpeechResult(event) {
     }
   }
 }
-function startRecog() {
-  if (!recog) return;
-  try { recog.start(); } catch (e) { /* 開始済みなどの場合は無視 */ }
+function ensureRecog() {
+  if (recog || !SR) return;
+  recog = new SR();
+  recog.continuous = true;
+  recog.interimResults = true;
+  recog.lang = "ja-JP";
+  recog.onresult = onSpeechResult;
+  recog.onstart = function () { $("tap-start").classList.remove("show"); };
+  recog.onend = function () { if (micOn) setTimeout(function () { try { recog.start(); } catch (e) {} }, 400); };
+  recog.onerror = function (e) {
+    if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
+      micOn = false;
+      endListen();
+      $("mic-btn").textContent = "マイクで待つ";
+      micSay("マイクが許可されてへんみたいや");
+    }
+  };
 }
-micBtn.addEventListener("click", function () {
+function startMic() {
   if (!SR) { micSay("このブラウザはマイク待機に未対応やで"); return; }
-  if (micOn) { /* 待機をやめる */
-    micOn = false;
-    endListen();
-    if (recog) { try { recog.stop(); } catch (e) {} }
-    micBtn.textContent = "マイクで待つ";
-    micSay("");
-    return;
-  }
-  if (!recog) {
-    recog = new SR();
-    recog.continuous = true;
-    recog.interimResults = true;
-    recog.lang = "ja-JP";
-    recog.onresult = onSpeechResult;
-    recog.onend = function () { if (micOn) setTimeout(startRecog, 400); }; /* 勝手に止まったら自動再開 */
-    recog.onerror = function (e) {
-      if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
-        micOn = false;
-        endListen();
-        micBtn.textContent = "マイクで待つ";
-        micSay("マイクが許可されてへんみたいや");
-      }
-      /* それ以外のエラーは onend の自動再開に任せる */
-    };
-  }
+  ensureRecog();
   micOn = true;
-  micBtn.textContent = "待機をとめる";
+  $("mic-btn").textContent = "待機をとめる";
   micSay("マイク待機中…「マル」って呼んでな");
-  startRecog();
+  try { recog.start(); } catch (e) { /* 開始済みなどは無視 */ }
+}
+function stopMic() {
+  micOn = false;
+  endListen();
+  if (recog) { try { recog.stop(); } catch (e) {} }
+  $("mic-btn").textContent = "マイクで待つ";
+  micSay("");
+}
+$("mic-btn").addEventListener("click", function () { if (micOn) stopMic(); else startMic(); });
+function maybeStartMic() {
+  if (!S.mic) return;
+  if (!SR) return; /* 未対応ブラウザでは何もしない（ボタン押下時に案内） */
+  $("tap-start").classList.add("show"); /* タップが必要な場合の開始面 */
+  startMic(); /* そのまま開始できる環境では onstart で面が消える */
+}
+$("tap-start").addEventListener("click", function () {
+  $("tap-start").classList.remove("show");
+  startMic();
 });
 
-/* ===== 3時間に1回リロードしてメモリをリフレッシュ ===== */
-setTimeout(function () { location.reload(); }, 3 * 60 * 60 * 1000);
+/* ===== 初期化 ===== */
+initSettings();
+applySettings();
+tick();
+setInterval(tick, 1000);
+loadWeather();
+setInterval(loadWeather, 30 * 60 * 1000);
+loadStatus();
+setInterval(loadStatus, 10 * 60 * 1000);
+loadQA();
+setInterval(loadQA, 60 * 1000);
+maybeStartMic();
 </script>
-</body>
-</html>
+</body></html>
