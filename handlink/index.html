@@ -30,7 +30,7 @@
   <h1>HandLink</h1>
   <p class="lead">スマホの中に常駐する小さなHTTPサーバー。Tailscale経由なら、どの環境・どのAIモデルからでも、接続を張り直さずにそのまま操作できます。</p>
 
-  <a class="dl" id="dlbtn" href="handlink.apk.b64" download="handlink.apk.b64">HandLink をダウンロード<small>Android APK（Android 11以上）／ 約750KB</small></a>
+  <a class="dl" id="dlbtn" href="handlink.apk.b64" download="handlink.apk.b64">HandLink をダウンロード<small>Android APK（Android 11以上）／ 約754KB</small></a>
   <p id="dlmsg" style="font-size:13px;opacity:.75"></p>
   <script>
   document.getElementById('dlbtn').addEventListener('click', async function(e){
@@ -38,7 +38,7 @@
     var msg = document.getElementById('dlmsg');
     msg.textContent = 'ダウンロードの準備中…';
     try {
-      var res = await fetch('handlink.apk.b64?v=20261228-2');
+      var res = await fetch('handlink.apk.b64?v=20261228-3');
       var b64 = (await res.text()).replace(/\s+/g, '');
       var bin = atob(b64);
       var bytes = new Uint8Array(bin.length);
@@ -92,7 +92,7 @@ python3 handlink.py status</pre>
     </ul>
   </div>
 
-  <footer>HandLink 0.1.0 — 個人利用のためのツールです。画面の保存はしません（スクリーンショットはリクエストへの応答として返すだけ）。</footer>
+  <footer>HandLink 0.3.0 — 個人利用のためのツールです。画面の保存はしません（スクリーンショットはリクエストへの応答として返すだけ）。</footer>
 </main>
 </body>
 </html>
