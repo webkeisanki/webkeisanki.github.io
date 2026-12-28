@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HandLink — Tailscale経由でスマホをどのAIからでも操作</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+         line-height: 1.7; color: #1c1c1e; background: #f5f5f7; }
+  @media (prefers-color-scheme: dark) { body { color: #f5f5f7; background: #161617; } .card { background: #232324 !important; } code { background: #333 !important; } }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 40px; margin: 0 0 8px; letter-spacing: .02em; }
+  .lead { font-size: 18px; opacity: .85; margin: 0 0 28px; }
+  .dl { display: inline-block; background: #f08300; color: #fff; font-weight: 700;
+        padding: 14px 28px; border-radius: 999px; text-decoration: none; font-size: 17px; }
+  .dl small { display: block; font-weight: 400; font-size: 12px; opacity: .9; }
+  .card { background: #fff; border-radius: 16px; padding: 20px 24px; margin: 20px 0; }
+  h2 { font-size: 20px; margin: 8px 0 10px; }
+  ol, ul { margin: 8px 0; padding-left: 22px; }
+  code { background: #eee; padding: 2px 6px; border-radius: 6px; font-size: 90%; }
+  pre { overflow-x: auto; background: #1c1c1e; color: #f5f5f7; padding: 14px 16px; border-radius: 12px; font-size: 13px; }
+  .warn { border-left: 4px solid #f08300; }
+  footer { opacity: .6; font-size: 13px; margin-top: 40px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>HandLink</h1>
+  <p class="lead">スマホの中に常駐する小さなHTTPサーバー。Tailscale経由なら、どの環境・どのAIモデルからでも、接続を張り直さずにそのまま操作できます。</p>
+
+  <a class="dl" id="dlbtn" href="handlink.apk.b64" download="handlink.apk.b64">HandLink をダウンロード<small>Android APK（Android 11以上）／ 約750KB</small></a>
+  <p id="dlmsg" style="font-size:13px;opacity:.75"></p>
+  <script>
+  document.getElementById('dlbtn').addEventListener('click', async function(e){
+    e.preventDefault();
+    var msg = document.getElementById('dlmsg');
+    msg.textContent = 'ダウンロードの準備中…';
+    try {
+      var res = await fetch('handlink.apk.b64');
+      var b64 = (await res.text()).replace(/\s+/g, '');
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var blob = new Blob([bytes], {type: 'application/vnd.android.package-archive'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'handlink.apk';
+      document.body.appendChild(a); a.click(); a.remove();
+      msg.textContent = 'ダウンロードが始まりました。通知／ダウンロードフォルダの handlink.apk を開いてインストールしてください。';
+    } catch(err) {
+      msg.textContent = '自動ダウンロードに失敗しました: ' + err;
+    }
+  });
+  </script>
+
+  <div class="card">
+    <h2>特徴</h2>
+    <ul>
+      <li><strong>モデルが切り替わっても切れない</strong> — クライアントはセッションを持ちません。1回の操作＝1回のHTTPリクエスト。AIが再起動しても、別モデルに代わっても、次のリクエストからそのまま続きができます。</li>
+      <li><strong>アドレスは Tailscale の固定IP</strong> — 家でも外でも、tailnet に居れば同じアドレスで届きます。</li>
+      <li><strong>できること</strong> — 画面の読み取り（UIツリー）、スクリーンショット、タップ、スワイプ、文字入力、アプリ起動、ホーム/戻る等のグローバル操作。</li>
+      <li><strong>認証つき</strong> — トークンは端末の中でランダム生成され、アプリ画面にだけ表示されます。全リクエストで照合します。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>セットアップ（3ステップ）</h2>
+    <ol>
+      <li><strong>Hand に APK を入れて、アクセシビリティを許可</strong><br>
+        上のボタンで APK をダウンロードしてインストール。HandLink アプリを開き、「アクセシビリティ設定を開く」から HandLink を ON にします。アプリ画面に表示される <strong>接続アドレス（Tailscale）とトークン</strong> を控えます。</li>
+      <li><strong>クライアント側が同じ tailnet に居ることを確認</strong><br>
+        操作する側（PCやクラウドコンピュータ）で Tailscale が接続済みであること。NuboBot のクラウドコンピュータは参加済みです。新しく追加する端末のときだけ、Tailscale にサインインして tailnet に参加し、端末の持ち主の承認を受けます。</li>
+      <li><strong>疎通確認</strong><br>
+        クライアント（<a href="handlink.py" download>handlink.py</a>）を置いて、環境変数を設定してから実行します。
+        <pre>export HANDLINK_URL=http://100.x.y.z:8766   # アプリ画面のアドレス
+export HANDLINK_TOKEN=xxxxxxxx...            # アプリ画面のトークン
+python3 handlink.py status</pre>
+        <code>"ok": true</code> と <code>"accessibility": true</code> が返れば準備完了です。</li>
+    </ol>
+  </div>
+
+  <div class="card warn">
+    <h2>大事な注意</h2>
+    <ul>
+      <li><strong>Tailscale Funnel で公開しないでください。</strong> HandLink は tailnet の中だけで使う前提です。</li>
+      <li><strong>トークンを他人に送らないでください。</strong> トークンを知る人はスマホを操作できます。</li>
+      <li><strong>機内モードを遠隔で ON にしないでください。</strong> 操作の経路（Wi-Fi＋Tailscale）ごと切れてしまい、実機で戻すまで操作できなくなります。</li>
+    </ul>
+  </div>
+
+  <footer>HandLink 0.1.0 — 個人利用のためのツールです。画面の保存はしません（スクリーンショットはリクエストへの応答として返すだけ）。</footer>
+</main>
+</body>
+</html>
