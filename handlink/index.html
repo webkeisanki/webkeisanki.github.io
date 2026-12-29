@@ -38,7 +38,7 @@
     var msg = document.getElementById('dlmsg');
     msg.textContent = 'ダウンロードの準備中…';
     try {
-      var res = await fetch('handlink.apk.b64?v=20261229-4');
+      var res = await fetch('handlink.apk.b64?v=20261229-5');
       var b64 = (await res.text()).replace(/\s+/g, '');
       var bin = atob(b64);
       var bytes = new Uint8Array(bin.length);
@@ -92,7 +92,7 @@ python3 handlink.py status</pre>
     </ul>
   </div>
 
-  <footer>HandLink 0.4.0 — 個人利用のためのツールです。画面の保存はしません（スクリーンショットはリクエストへの応答として返すだけ）。</footer>
+  <footer>HandLink 0.4.1 — 個人利用のためのツールです。画面の保存はしません（スクリーンショットはリクエストへの応答として返すだけ）。</footer>
 </main>
 </body>
 </html>
